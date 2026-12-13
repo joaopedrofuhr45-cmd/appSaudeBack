@@ -1,4 +1,33 @@
-# App Saúde — Back-end
+# Saúde+ (App Saúde) — Back-end
+
+![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1-6DB33F?logo=springboot&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-produção-4169E1?logo=postgresql&logoColor=white)
+![JWT](https://img.shields.io/badge/Auth-JWT_em_cookie_HttpOnly-000000?logo=jsonwebtokens&logoColor=white)
+
+> **Status:** projeto de TCC em desenvolvimento ativo. Este repositório é a API; a interface fica no [appSaudeFrontEnd](https://github.com/joaopedrofuhr45-cmd/appSaudeFrontEnd).
+
+## Sumário
+
+- [Destaques](#destaques)
+- [Stack](#stack)
+- [Como funciona](#como-funciona)
+- [Organização do código](#organização-do-código)
+- [Rodando localmente](#rodando-localmente)
+- [Variáveis de ambiente](#variáveis-de-ambiente)
+- [Endpoints](#endpoints)
+- [CSRF](#csrf)
+- [Testes](#testes)
+- [Deploy](#deploy)
+- [Limitações conhecidas](#limitações-conhecidas)
+
+## Destaques
+
+- **Três perfis com regras próprias:** paciente agenda e acompanha, médico finaliza o atendimento, atendente opera a recepção — cada um só acessa o que é dele.
+- **Sessão segura:** JWT em cookie `HttpOnly` (nunca no corpo da resposta), CSRF ligado e limite de tentativas de login com bloqueio temporário.
+- **Login social:** entrada com Google validando o ID token no servidor.
+- **Schema versionado:** Flyway gerencia o banco; em produção o Hibernate só valida (`ddl-auto: validate`).
+- **Foto de perfil validada pelos bytes** do arquivo (JPG/PNG/WebP até 2 MB), não só pela extensão.
 
 API REST do **App Saúde** (TCC): agendamento e acompanhamento de consultas entre **pacientes**, **médicos** e **atendentes**.
 
@@ -6,7 +35,7 @@ Front-end (Angular): [appSaudeFrontEnd](https://github.com/joaopedrofuhr45-cmd/a
 
 ## Stack
 
-Java 17 · Spring Boot 4 · Spring Security + JWT · Spring Data JPA · Flyway · PostgreSQL (produção) · H2 (desenvolvimento) · Maven
+Java 17 · Spring Boot 4.1 · Spring Security + JWT · Spring Data JPA · Flyway · PostgreSQL (produção) · H2 (desenvolvimento) · Maven
 
 ## Como funciona
 
@@ -26,13 +55,16 @@ controller ──► service ──► repository ──► banco (migrations Fl
 - **Foto de perfil** guardada no banco (`foto_perfil`), JPG/PNG/WebP até 2 MB, com o tipo conferido pelos bytes do arquivo.
 - **Limite de tentativas de login**: 5 falhas por IP + e-mail (e 30 por IP) em 15 min bloqueiam com `429` e `Retry-After`.
 
-Organização do código (`src/main/java/com/example/appsaudebackend`):
+## Organização do código
+
+Pacote raiz: `src/main/java/com/example/appsaudebackend`. Cada módulo segue o mesmo desenho — `controller` (HTTP) → `service` (regras) → `repository`/`persistencia` (banco), com DTOs de entrada e saída separados:
 
 ```
 modules/
-  auth/        login, cadastro, JWT, limite de tentativas
-  paciente/    perfil, consultas e busca de pacientes
-  medico/      perfil e agenda do médico, listagem de médicos/especialidades
+  auth/        login, cadastro, Google, JWT, CSRF e limite de tentativas
+               (SecurityConfig, JwtAuthenticationFilter, LoginAttemptService)
+  paciente/    perfil, consultas do paciente, histórico e busca de pacientes
+  medico/      perfil, agenda do médico e listagem de médicos/especialidades
   atendente/   perfil do atendente
   consulta/    regras de agendamento, cancelamento e finalização
   perfil/      foto de perfil (vale para os três perfis)
@@ -53,6 +85,14 @@ Pré-requisito: JDK 17.
 No Windows (PowerShell), sem `.env`: `$env:JWT_SECRET="<valor em Base64>"; ./mvnw spring-boot:run`
 
 Testes: `./mvnw test`
+
+Para ver a aplicação completa, rode o front-end em outro terminal:
+
+```bash
+# no repositório appSaudeFrontEnd
+npm install
+npm start   # http://localhost:4200
+```
 
 ## Variáveis de ambiente
 
@@ -104,8 +144,16 @@ Erros seguem um formato único (`timestamp`, `status`, `error`, `message`, `path
 
 `./mvnw verify` roda tudo. Os testes de integração ficam em `src/test/java/.../integracao` e sobem a aplicação inteira (segurança, JWT em cookie, CSRF, JPA em H2): autenticação, CSRF e o fluxo de consultas por perfil.
 
+## Deploy
+
+O repositório traz um `Dockerfile` pronto para empacotar a API. Em produção, defina as variáveis de ambiente da tabela acima (principalmente `JWT_SECRET`, `SPRING_PROFILES_ACTIVE=prod` e as `SPRING_DATASOURCE_*`), com `COOKIE_SECURE=true` atrás de HTTPS. O passo a passo completo está em [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Limitações conhecidas
 
 - A troca de senha **não exige a senha atual**: quem estiver com a sessão aberta consegue trocá-la. Uma alternativa mais segura é confirmar a troca por e-mail.
 - O limite de tentativas de login fica **na memória** de uma instância (zera ao reiniciar). Com várias instâncias, troque por Redis ou por uma tabela no banco.
 - A foto de perfil fica no banco; para muitos usuários, o ideal é um armazenamento de arquivos (S3 ou similar).
+
+## Autor
+
+João Pedro Fuhr — projeto desenvolvido como TCC.
