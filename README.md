@@ -76,7 +76,7 @@ shared/
 
 Pré-requisito: JDK 17.
 
-1. Copie `.env.example` para `.env` e preencha o `JWT_SECRET` com um valor em **Base64** (mínimo 32 bytes). Gere com `openssl rand -base64 48`.
+1. Copie `.env.example` para `.env` (`cp .env.example .env`). O arquivo já traz um `JWT_SECRET` de exemplo, só para rodar localmente. Em produção, gere o seu em **Base64** (mínimo 32 bytes) com `openssl rand -base64 48`.
 2. Rode:
    ```bash
    ./mvnw spring-boot:run
