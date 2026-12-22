@@ -105,10 +105,11 @@ class MedicoPerfilServiceTest {
         MedicoModel medico = medico();
         when(medicoRepository.findByUsuarioAuthEmailIgnoreCase("medico@example.com"))
                 .thenReturn(Optional.of(medico));
+        when(passwordEncoder.matches("antiga", "hash-antiga")).thenReturn(true);
         when(passwordEncoder.matches("nova", "hash-antiga")).thenReturn(false);
         when(passwordEncoder.encode("nova")).thenReturn("hash-nova");
 
-        service.alterarSenha("medico@example.com", new AlterarSenhaMedicoRequestDto("nova"));
+        service.alterarSenha("medico@example.com", new AlterarSenhaMedicoRequestDto("antiga", "nova"));
 
         assertEquals("hash-nova", medico.getUsuarioAuth().getSenha());
         verify(authRepository).save(medico.getUsuarioAuth());
@@ -122,7 +123,21 @@ class MedicoPerfilServiceTest {
         when(passwordEncoder.matches("nova", "hash-antiga")).thenReturn(true);
 
         assertThrows(RegraNegocioException.class, () -> service.alterarSenha("medico@example.com",
-                new AlterarSenhaMedicoRequestDto("nova")));
+                new AlterarSenhaMedicoRequestDto("nova", "nova")));
+        verify(authRepository, never()).save(any());
+    }
+
+
+    @Test
+    void senhaAtualIncorretaNaoSalva() {
+        MedicoModel medico = medico();
+        when(medicoRepository.findByUsuarioAuthEmailIgnoreCase("medico@example.com"))
+                .thenReturn(Optional.of(medico));
+        when(passwordEncoder.matches("errada", "hash-antiga")).thenReturn(false);
+
+        var erro = assertThrows(RegraNegocioException.class, () -> service.alterarSenha("medico@example.com",
+                new AlterarSenhaMedicoRequestDto("errada", "nova")));
+        assertEquals("A senha atual está incorreta.", erro.getMessage());
         verify(authRepository, never()).save(any());
     }
 

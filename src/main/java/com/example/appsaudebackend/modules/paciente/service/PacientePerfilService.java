@@ -44,6 +44,10 @@ public class PacientePerfilService {
     @Transactional
     public void alterarSenha(String email, AlterarSenhaRequestDto dto) {
         UsuarioAuth a = findAuth(email);
+        // Sessão aberta não basta: quem troca precisa provar que sabe a senha atual,
+        // senão uma sessão sequestrada troca a senha e tranca o dono pra fora.
+        if (!passwordEncoder.matches(dto.senhaAtual(), a.getSenha()))
+            throw new RegraNegocioException("A senha atual está incorreta.");
         if (passwordEncoder.matches(dto.novaSenha(), a.getSenha()))
             throw new RegraNegocioException("A nova senha deve ser diferente da senha atual.");
         a.setSenha(passwordEncoder.encode(dto.novaSenha()));

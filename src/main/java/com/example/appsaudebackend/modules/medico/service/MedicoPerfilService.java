@@ -44,6 +44,11 @@ public class MedicoPerfilService {
     public void alterarSenha(String email, AlterarSenhaMedicoRequestDto dto) {
         MedicoModel medico = find(email);
         var auth = medico.getUsuarioAuth();
+        // Sessão aberta não basta: quem troca precisa provar que sabe a senha atual,
+        // senão uma sessão sequestrada troca a senha e tranca o dono pra fora.
+        if (!passwordEncoder.matches(dto.senhaAtual(), auth.getSenha())) {
+            throw new RegraNegocioException("A senha atual está incorreta.");
+        }
         if (passwordEncoder.matches(dto.novaSenha(), auth.getSenha())) {
             throw new RegraNegocioException("A nova senha deve ser diferente da senha atual.");
         }
